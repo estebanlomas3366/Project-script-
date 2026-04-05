@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Project Script</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Orbitron',sans-serif;background:#000000;color:white;overflow-x:hidden;}
+canvas#spaceCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;}
+header{position:relative;z-index:2;background:rgba(0,0,0,0.7);padding:1rem;text-align:center;box-shadow:0 0 40px #8000ff;}
+header h1{font-size:1.8rem;text-shadow:0 0 10px #8000ff,0 0 20px #ff00ff,0 0 40px #8000ff,0 0 60px #ff00ff;animation:glow 2s infinite alternate;}
+@keyframes glow{0%{text-shadow:0 0 10px #8000ff,0 0 20px #ff00ff,0 0 40px #8000ff,0 0 60px #ff00ff;}50%{text-shadow:0 0 20px #ff00ff,0 0 40px #8000ff,0 0 60px #ff00ff,0 0 80px #8000ff;}100%{text-shadow:0 0 10px #8000ff,0 0 20px #ff00ff,0 0 40px #8000ff,0 0 60px #ff00ff;}}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0.5rem;margin-top:0.5rem;}
+nav button{padding:0.5rem 0.8rem;border:none;border-radius:10px;background:#8000ff33;color:#8000ff;font-weight:bold;cursor:pointer;transition:0.3s;}
+nav button:hover{background:#8000ff66;box-shadow:0 0 20px #8000ff;}
+main{max-width:1200px;margin:auto;padding:1rem;position:relative;z-index:2;}
+section{background:rgba(10,0,40,0.85);padding:1rem;border-radius:15px;margin-bottom:1rem;box-shadow:0 0 25px #8000ff33;backdrop-filter:blur(7px);}
+input,textarea,select{width:100%;padding:0.5rem;margin:0.5rem 0;border-radius:8px;border:none;background:#0a0015;color:#8000ff;font-weight:bold;}
+input::placeholder,textarea::placeholder{color:#8000ff88;}
+button.action{padding:0.5rem 1rem;background:#8000ff33;color:#8000ff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;transition:0.3s;}
+button.action:hover{background:#8000ff66;box-shadow:0 0 25px #8000ff;}
+.products-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;}
+.product-card{position:relative;border:1px solid #8000ff22;border-radius:15px;padding:1rem;display:flex;flex-direction:column;align-items:center;background:rgba(10,0,50,0.85);transition:transform 0.6s ease, box-shadow 0.6s ease;text-align:center;overflow:hidden;}
+.product-card:hover{transform:translateY(-5px);box-shadow:0 0 25px #8000ff55,0 0 50px #8000ff22 inset;}
+.product-card img{width:120px;height:120px;object-fit:cover;border-radius:10px;margin-bottom:0.5rem;border:1px solid #8000ff22;}
+.product-card .nebula{position:absolute;top:0;left:0;width:100%;height:100%;background:radial-gradient(circle at 50% 50%, rgba(128,0,255,0.2), transparent 70%);z-index:0;pointer-events:none;animation:nebulaDrift 30s infinite alternate;}
+@keyframes nebulaDrift{0%{transform:translate(0,0);}100%{transform:translate(15px,15px);}}
+.filters{display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:space-between;align-items:center;margin-bottom:1rem;}
+.cart{position:fixed;top:1rem;right:1rem;background:rgba(128,0,255,0.08);padding:1rem;border-radius:15px;box-shadow:0 0 35px #8000ffaa;max-width:280px;display:none;backdrop-filter:blur(12px);z-index:3;}
+.cart h3{margin-top:0;text-shadow:0 0 5px #8000ff;}
+.cart-item{display:flex;justify-content:space-between;margin-bottom:0.5rem;}
+.cart-item button{background:red;padding:0 0.5rem;border:none;border-radius:5px;color:white;cursor:pointer;}
+@media(max-width:600px){header h1{font-size:1.4rem;} .products-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));} .product-card img{width:100px;height:100px;}}
+</style>
+</head>
+<body>
+<canvas id="spaceCanvas"></canvas>
+<header>
+<h1>🌌 Project Script 🛸</h1>
+<nav>
+<button onclick="showSection('loginSection')">Login/Register</button>
+<button onclick="showSection('marketSection')">Marketplace</button>
+<button onclick="toggleCart()">Cart 🛒 (<span id="cartCount">0</span>)</button>
+</nav>
+</header>
+<main>
+<section id="loginSection">
+<h2>Login / Register</h2>
+<input type="text" id="username" placeholder="Username">
+<select id="role">
+<option value="buyer">Buyer</option>
+<option value="seller">Seller</option>
+</select>
+<button class="action" onclick="loginUser()">Login / Register</button>
+<p id="loginMsg"></p>
+</section>
+<section id="marketSection" style="display:none;">
+<div id="sellerControls" style="display:none;">
+<h2>Add Product</h2>
+<input type="text" id="prodName" placeholder="Product Name">
+<input type="number" id="prodPrice" placeholder="Price">
+<input type="text" id="prodImage" placeholder="Leave blank for NASA image">
+<input type="text" id="prodCategory" placeholder="Category">
+<textarea id="prodDesc" placeholder="Description"></textarea>
+<button class="action" onclick="addProduct()">Add Product</button>
+</div>
+<div class="filters">
+<input type="text" id="search" placeholder="Search..." onkeyup="displayProducts()">
+<select id="categoryFilter" onchange="displayProducts()"><option value="">All Categories</option></select>
+<select id="sortPrice" onchange="displayProducts()">
+<option value="">Sort by Price</option>
+<option value="low">Low to High</option>
+<option value="high">High to Low</option>
+</select>
+</div>
+<div class="products-grid" id="productList"></div>
+</section>
+<div class="cart" id="cartBox">
+<h3>Shopping Cart</h3>
+<div id="cartItems"></div>
+<strong>Total: $<span id="cartTotal">0</span></strong><br>
+<button class="action" onclick="checkout()">Checkout</button>
+</div>
+<script>
+// Moving stars background
+const canvas=document.getElementById('spaceCanvas');
+const ctx=canvas.getContext('2d');
+let W=canvas.width=window.innerWidth,H=canvas.height=window.innerHeight;
+const stars=[];
+for(let i=0;i<300;i++){stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+0.5,speed:Math.random()*0.5+0.2});}
+function animateStars(){ctx.fillStyle='#000000';ctx.fillRect(0,0,W,H);
+stars.forEach(s=>{s.y-=s.speed;if(s.y<0)s.y=H;ctx.fillStyle='white';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();});
+requestAnimationFrame(animateStars);}
+animateStars();
+window.onresize=()=>{W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;};
+
+// Marketplace functionality
+const nasaImages=[
+'https://images-assets.nasa.gov/image/PIA12235/PIA12235~thumb.jpg',
+'https://images-assets.nasa.gov/image/PIA07255/PIA07255~thumb.jpg',
+'https://images-assets.nasa.gov/image/PIA06126/PIA06126~thumb.jpg',
+'https://images-assets.nasa.gov/image/PIA00805/PIA00805~thumb.jpg',
+'https://images-assets.nasa.gov/image/PIA03431/PIA03431~thumb.jpg'
+];
+function getRandomNasaImage(){return nasaImages[Math.floor(Math.random()*nasaImages.length)];}
+
+let users=JSON.parse(localStorage.getItem('users'))||[];
+let currentUser=null;
+let products=JSON.parse(localStorage.getItem('products'))||[];
+let cart=[];
+function loginUser(){const username=document.getElementById('username').value.trim();const role=document.getElementById('role').value;if(!username){alert('Enter username');return;}let user=users.find(u=>u.username===username);if(!user){user={username,role};users.push(user);localStorage.setItem('users',JSON.stringify(users));}currentUser=user;document.getElementById('loginMsg').textContent=`Logged in as ${currentUser.username} (${currentUser.role})`;showSection('marketSection');document.getElementById('loginSection').style.display='none';if(currentUser.role==='seller')document.getElementById('sellerControls').style.display='block';displayProducts();}
+function showSection(id){document.querySelectorAll('main section').forEach(sec=>sec.style.display='none');document.getElementById(id).style.display='block';}
+function addProduct(){if(currentUser.role!=='seller'){alert('Only sellers can add products');return;}const name=document.getElementById('prodName').value.trim();const price=parseFloat(document.getElementById('prodPrice').value);let image=document.getElementById('prodImage').value.trim();const category=document.getElementById('prodCategory').value.trim();const description=document.getElementById('prodDesc').value.trim();if(!image) image=getRandomNasaImage();if(name&&price&&image&&category&&description){products.push({name,price,image,category,description});localStorage.setItem('products',JSON.stringify(products));displayProducts();document.getElementById('prodName').value='';document.getElementById('prodPrice').value='';document.getElementById('prodImage').value='';document.getElementById('prodCategory').value='';document.getElementById('prodDesc').value='';}else alert('Fill all fields');}
+function displayProducts(){const searchTerm=document.getElementById('search')?.value.toLowerCase()||'';const categoryFilter=document.getElementById('categoryFilter')?.value||'';const sortPrice=document.getElementById('sortPrice')?.value||'';const list=document.getElementById('productList');list.innerHTML='';let filtered=products.filter(p=>p.name.toLowerCase().includes(searchTerm)&&(categoryFilter===''||p.category===categoryFilter));if(sortPrice==='low')filtered.sort((a,b)=>a.price-b.price);if(sortPrice==='high')filtered.sort((a,b)=>b.price-a.price);filtered.forEach((p,i)=>{const card=document.createElement('div');card.className='product-card';card.innerHTML=`<div class="nebula"></div><img src="${p.image}" alt="${p.name}"><h3>${p.name}</h3><p>${p.description}</p><strong>$${p.price.toFixed(2)}</strong><p><em>${p.category}</em></p>${currentUser?.role==='buyer'?`<button class="action" onclick="addToCart(${i})">Add to Cart</button>`:''}${currentUser?.role==='seller'?`<button class="action" onclick="removeProduct(${i})">Remove</button>`:''}`;list.appendChild(card);});updateCategoryFilter();}
+function updateCategoryFilter(){const select=document.getElementById('categoryFilter');const categories=[...new Set(products.map(p=>p.category))];select.innerHTML='<option value="">All Categories</option>';categories.forEach(c=>{const opt=document.createElement('option');opt.value=c;opt.textContent=c;select.appendChild(opt);});}
+function addToCart(index){cart.push(products[index]);updateCart();}
+function updateCart(){document.getElementById('cartCount').textContent=cart.length;const cartItems=document.getElementById('cartItems');cartItems.innerHTML='';let total=0;cart.forEach((item,i)=>{total+=item.price;const div=document.createElement('div');div.className='cart-item';div.innerHTML=`${item.name} - $${item.price.toFixed(2)} <button onclick="removeCartItem(${i})">x</button>`;cartItems.appendChild(div);});document.getElementById('cartTotal').textContent=total.toFixed(2);}
+function removeCartItem(i){cart.splice(i,1);updateCart();}
+function toggleCart(){const box=document.getElementById('cartBox');box.style.display=(box.style.display==='block')?'none':'block';}
+function checkout(){if(cart.length===0){alert('Cart is empty');return;}cart.forEach(c=>{const index=products.findIndex(p=>p.name===c.name&&p.price===c.price);if(index>-1)products.splice(index,1);});cart=[];localStorage.setItem('products',JSON.stringify(products));updateCart();displayProducts();alert('Purchase successful! 🌌');}
+function removeProduct(index){if(confirm('Remove this product?')){products.splice(index,1);localStorage.setItem('products',JSON.stringify(products));displayProducts();}}
+displayProducts();
+</script>
+</body>
+</html>
